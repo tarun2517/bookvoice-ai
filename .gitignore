@@ -1,19 +1,66 @@
-node_modules
-.next
+# Node / Next.js
+node_modules/
+.next/
+out/
+dist/
+build/
+*.tsbuildinfo
+
+# Environment
 .env
 .env.local
+.env.production
+.env.development
+
+# Database
 *.db
 *.db-journal
+*.sqlite
+*.sqlite3
+prisma/dev.db
+
+# Persistent app storage
 storage/uploads/*
 storage/audio/*
 storage/data/*
+
 !storage/uploads/.gitkeep
 !storage/audio/.gitkeep
 !storage/data/.gitkeep
-__pycache__
-.pytest_cache
-.venv
-dist
-coverage
-*.tsbuildinfo
+
+# Generic temp uploads
+uploads/
+generated_audio/
+temp/
+tmp/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# Logs
+*.log
 dev-server*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Test coverage
+coverage/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Cache
+.cache/
