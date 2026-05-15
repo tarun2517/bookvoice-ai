@@ -1,0 +1,201 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String            @id @default(cuid())
+  email           String            @unique
+  name            String?
+  imageUrl        String?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  books           Book[]
+  settings        UserSettings?
+  subscriptions   Subscription[]
+  usageMetrics    UsageMetric[]
+  readingProgress ReadingProgress[]
+  bookmarks       Bookmark[]
+
+  @@index([createdAt])
+}
+
+model UserSettings {
+  id                 String   @id @default(cuid())
+  userId             String   @unique
+  defaultVoice       String   @default("female_calm_local")
+  playbackSpeed      Float    @default(1.0)
+  language           String   @default("en")
+  theme              String   @default("dark")
+  downloadQuality    String   @default("standard")
+  notificationsEmail Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Book {
+  id           String            @id @default(cuid())
+  userId       String
+  title        String
+  author       String?
+  originalName String
+  filePath     String
+  fileHash     String
+  mimeType     String
+  pageCount    Int              @default(0)
+  language     String           @default("unknown")
+  status       String           @default("UPLOADED")
+  statusReason String?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chapters     Chapter[]
+  audioJobs    AudioJob[]
+  progress     ReadingProgress[]
+  bookmarks    Bookmark[]
+
+  @@unique([userId, fileHash])
+  @@index([userId, updatedAt])
+  @@index([status])
+}
+
+model Chapter {
+  id             String            @id @default(cuid())
+  bookId         String
+  orderIndex     Int
+  title          String
+  startPage      Int?
+  endPage        Int?
+  text           String
+  wordCount      Int              @default(0)
+  confidence     Float            @default(0.5)
+  isUserEdited   Boolean          @default(false)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  book           Book             @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  audioJobs      AudioJobChapter[]
+  audioFiles     AudioFile[]
+  progress       ReadingProgress[]
+  bookmarks      Bookmark[]
+
+  @@unique([bookId, orderIndex])
+  @@index([bookId, orderIndex])
+}
+
+model AudioJob {
+  id          String            @id @default(cuid())
+  userId      String
+  bookId      String
+  status      String            @default("QUEUED")
+  voiceId     String
+  speed       Float             @default(1.0)
+  progress    Int               @default(0)
+  error        String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  startedAt   DateTime?
+  completedAt DateTime?
+  book        Book              @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  chapters    AudioJobChapter[]
+  files       AudioFile[]
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+model AudioJobChapter {
+  id        String   @id @default(cuid())
+  jobId     String
+  chapterId String
+  createdAt DateTime @default(now())
+  job       AudioJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  chapter   Chapter  @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+
+  @@unique([jobId, chapterId])
+}
+
+model AudioFile {
+  id           String   @id @default(cuid())
+  userId       String
+  bookId       String
+  chapterId    String
+  jobId        String
+  voiceId      String
+  filePath     String
+  mimeType     String   @default("audio/mpeg")
+  durationSec  Int?
+  sizeBytes    Int      @default(0)
+  createdAt    DateTime @default(now())
+  chapter      Chapter  @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+  job          AudioJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([bookId, chapterId])
+}
+
+model ReadingProgress {
+  id             String   @id @default(cuid())
+  userId         String
+  bookId         String
+  chapterId      String?
+  positionSec    Int      @default(0)
+  pageNumber     Int?
+  progressRatio  Float    @default(0)
+  lastOpenedAt   DateTime @default(now())
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  book           Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  chapter        Chapter? @relation(fields: [chapterId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, bookId])
+  @@index([lastOpenedAt])
+}
+
+model Bookmark {
+  id        String   @id @default(cuid())
+  userId    String
+  bookId    String
+  chapterId String?
+  label     String
+  note      String?
+  page      Int?
+  timeSec   Int?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  book      Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  chapter   Chapter? @relation(fields: [chapterId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+}
+
+model Subscription {
+  id                 String           @id @default(cuid())
+  userId             String
+  tier               String   @default("FREE")
+  status             String           @default("active")
+  currentPeriodStart DateTime         @default(now())
+  currentPeriodEnd   DateTime?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  user               User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+}
+
+model UsageMetric {
+  id              String   @id @default(cuid())
+  userId          String
+  periodKey       String
+  uploadedBooks   Int      @default(0)
+  generatedMinutes Int     @default(0)
+  ttsCharacters   Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, periodKey])
+}

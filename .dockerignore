@@ -1,0 +1,13 @@
+.git
+.next
+node_modules
+storage/uploads/*
+storage/audio/*
+storage/data/*
+*.db
+*.db-journal
+*.tsbuildinfo
+dev-server*.log
+__pycache__
+.pytest_cache
+.env

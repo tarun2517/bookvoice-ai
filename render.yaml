@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: bookvoice-ai
+    runtime: docker
+    plan: free
+    autoDeploy: true
+    disk:
+      name: bookvoice-storage
+      mountPath: /app/storage
+      sizeGB: 5
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        value: file:/app/storage/data/bookvoice.db
+      - key: STORAGE_ROOT
+        value: /app/storage
+      - key: AUTH_MODE
+        value: local-dev
+      - key: MAX_UPLOAD_MB
+        value: 80
+      - key: RATE_LIMIT_WINDOW_MS
+        value: 60000
+      - key: RATE_LIMIT_MAX
+        value: 60
+      - key: PYTHON_WORKER_COMMAND
+        value: python3 worker/run_once.py
